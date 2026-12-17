@@ -1,0 +1,14 @@
+{
+  "name": "@ui/elements",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#common.js": "./common.ts"
+  },
+  "exports": {
+    "./main.css": "./main.css",
+    "./common": "./common.ts",
+    "./common.ts": "./common.ts",
+    "./core/*": "./core/*.tsx"
+  }
+}
