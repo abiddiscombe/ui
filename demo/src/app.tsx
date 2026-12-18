@@ -2,25 +2,26 @@ import { Button } from "@ui/elements/core/button";
 import { Icon } from "@ui/elements/core/icon";
 import { Surface } from "@ui/elements/core/surface";
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useParams } from "react-router-dom";
-import type { DemoComponent } from "./demos/types";
 
-type DemoModule = { default: DemoComponent };
+type Demo = ComponentType & {
+  onSurface: boolean;
+};
 
-type Demo = {
+type DemoEntry = {
   name: string;
   componentName: string;
   suffix: string;
-  Component: DemoComponent;
+  Component: Demo;
 };
 
 const preferredSuffixOrder = ["sm", "md", "lg"];
 
-const demoModules = import.meta.glob<DemoModule>("./demos/*.tsx", { eager: true });
+const demoModules = import.meta.glob<{ default: Demo }>("./demos/*.tsx", { eager: true });
 
 const demos = Object.entries(demoModules)
-  .map(([path, module]): Demo => {
+  .map(([path, module]): DemoEntry => {
     const name =
       path
         .split("/")
@@ -44,7 +45,7 @@ const demos = Object.entries(demoModules)
     return a.suffix.localeCompare(b.suffix);
   });
 
-const demoGroups = demos.reduce<{ componentName: string; demos: Demo[] }[]>((groups, demo) => {
+const demoGroups = demos.reduce<{ componentName: string; demos: DemoEntry[] }[]>((groups, demo) => {
   const group = groups.find(({ componentName }) => componentName === demo.componentName);
   if (group) {
     group.demos.push(demo);
@@ -54,7 +55,7 @@ const demoGroups = demos.reduce<{ componentName: string; demos: Demo[] }[]>((gro
   return groups;
 }, []);
 
-function DemoPage() {
+const DemoPage = () => {
   const { demoName } = useParams();
   const demo = demos.find(({ name }) => name === demoName);
 
@@ -65,13 +66,15 @@ function DemoPage() {
   const { Component } = demo;
 
   return (
-    <main className={`grid min-h-0 min-w-0 flex-1 place-items-center p-8 ${Component.onSurface ? "bg-ui-surface" : "bg-ui-background"}`}>
+    <main
+      className={`grid min-h-0 min-w-0 flex-1 place-items-center p-8 ${Component.onSurface ? "bg-ui-surface" : "bg-ui-background"}`}
+    >
       <Component />
     </main>
   );
-}
+};
 
-function App() {
+const App = () => {
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
@@ -82,9 +85,9 @@ function App() {
     <div className="bg-ui-background text-ui-foreground flex min-h-dvh min-w-0 flex-col sm:flex-row">
       <Surface
         asChild
-        className="flex h-48 w-full shrink-0 flex-col overflow-auto p-3 font-mono sm:sticky sm:top-0 sm:h-dvh sm:w-56"
+        className="flex h-48 w-full shrink-0 flex-col overflow-auto border-y-0 border-l-0 p-3 font-mono sm:sticky sm:top-0 sm:h-dvh sm:w-56"
       >
-        <aside>
+        <nav>
           <div className="mb-3 flex shrink-0 items-center justify-between px-2">
             <Link className="text-ui-foreground-title text-lg font-semibold no-underline" to="/">
               <span className="text-ui-foreground-muted">@</span>ui
@@ -99,13 +102,13 @@ function App() {
               <Icon>{isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}</Icon>
             </Button>
           </div>
-          <nav aria-label="Component demos" className="flex gap-1 sm:grid">
+          <ol className="flex gap-1 sm:grid">
             {demoGroups.map(({ componentName, demos: componentDemos }) => {
               const subDemos = componentDemos.filter(({ suffix }) => suffix);
               const parentDemo = componentDemos.find(({ suffix }) => !suffix);
 
               return (
-                <div key={componentName} className="grid shrink-0 gap-0.5">
+                <li key={componentName} className="grid shrink-0 gap-0.5">
                   {parentDemo ? (
                     <Button asChild width="full" variant="ghost">
                       <NavLink to={`/elements/${parentDemo.name}`}>{componentName}</NavLink>
@@ -116,7 +119,7 @@ function App() {
                     </span>
                   )}
                   {subDemos.map(({ name, suffix }) => (
-                    <div key={name} className="ml-3">
+                    <li key={name} className="ml-3">
                       <Button
                         asChild
                         width="full"
@@ -125,23 +128,23 @@ function App() {
                       >
                         <NavLink to={`/elements/${name}`}>{suffix}</NavLink>
                       </Button>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </li>
               );
             })}
-          </nav>
-        </aside>
+          </ol>
+        </nav>
       </Surface>
-      <section className="flex min-h-[calc(100dvh-12rem)] min-w-0 flex-1 sm:min-h-dvh">
+      <main className="flex min-h-[calc(100dvh-12rem)] min-w-0 flex-1 sm:min-h-dvh">
         <Routes>
           <Route path="/" element={<Navigate to={`/elements/${demos[0]?.name ?? ""}`} replace />} />
           <Route path="/elements/:demoName" element={<DemoPage />} />
           <Route path="*" element={<Navigate to={`/elements/${demos[0]?.name ?? ""}`} replace />} />
         </Routes>
-      </section>
+      </main>
     </div>
   );
-}
+};
 
 export default App;
